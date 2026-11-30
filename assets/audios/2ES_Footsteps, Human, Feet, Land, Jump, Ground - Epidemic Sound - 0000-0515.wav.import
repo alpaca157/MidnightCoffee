@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://hmssbaiuqwk3"
+path="res://.godot/imported/2ES_Footsteps, Human, Feet, Land, Jump, Ground - Epidemic Sound - 0000-0515.wav-b5b3390eac5b2a0aa42e4118f043f8a3.sample"
+
+[deps]
+
+source_file="res://assets/audios/2ES_Footsteps, Human, Feet, Land, Jump, Ground - Epidemic Sound - 0000-0515.wav"
+dest_files=["res://.godot/imported/2ES_Footsteps, Human, Feet, Land, Jump, Ground - Epidemic Sound - 0000-0515.wav-b5b3390eac5b2a0aa42e4118f043f8a3.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

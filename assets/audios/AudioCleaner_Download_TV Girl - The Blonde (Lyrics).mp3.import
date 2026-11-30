@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://i5lnqcbiptco"
+path="res://.godot/imported/AudioCleaner_Download_TV Girl - The Blonde (Lyrics).mp3-277a593f655a64c8b5c5aca1a0dc0643.mp3str"
+
+[deps]
+
+source_file="res://assets/audios/AudioCleaner_Download_TV Girl - The Blonde (Lyrics).mp3"
+dest_files=["res://.godot/imported/AudioCleaner_Download_TV Girl - The Blonde (Lyrics).mp3-277a593f655a64c8b5c5aca1a0dc0643.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dgqv4ksw3rwvv"
+path="res://.godot/imported/ES_Calculator, Press Button, Single 02 - Epidemic Sound.mp3-29733fc8286c3a33022d58cdad21bd4d.mp3str"
+
+[deps]
+
+source_file="res://assets/audios/ES_Calculator, Press Button, Single 02 - Epidemic Sound.mp3"
+dest_files=["res://.godot/imported/ES_Calculator, Press Button, Single 02 - Epidemic Sound.mp3-29733fc8286c3a33022d58cdad21bd4d.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

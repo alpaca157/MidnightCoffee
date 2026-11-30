@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dtllvklegk8pi"
+path="res://.godot/imported/ES_Footsteps, Human, Feet, Land, Jump, Ground - Epidemic Sound.mp3-4dd1f6be212e271ce705e1323e6633e8.mp3str"
+
+[deps]
+
+source_file="res://assets/audios/ES_Footsteps, Human, Feet, Land, Jump, Ground - Epidemic Sound.mp3"
+dest_files=["res://.godot/imported/ES_Footsteps, Human, Feet, Land, Jump, Ground - Epidemic Sound.mp3-4dd1f6be212e271ce705e1323e6633e8.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0.0
+bpm=0.0
+beat_count=0
+bar_beats=4

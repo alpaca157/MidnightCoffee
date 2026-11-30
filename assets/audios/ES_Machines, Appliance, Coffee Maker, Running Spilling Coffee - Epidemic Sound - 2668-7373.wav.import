@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://mj8h4cb2dtcp"
+path="res://.godot/imported/ES_Machines, Appliance, Coffee Maker, Running Spilling Coffee - Epidemic Sound - 2668-7373.wav-e3d462e5dbd380963d4727cd414429a2.sample"
+
+[deps]
+
+source_file="res://assets/audios/ES_Machines, Appliance, Coffee Maker, Running Spilling Coffee - Epidemic Sound - 2668-7373.wav"
+dest_files=["res://.godot/imported/ES_Machines, Appliance, Coffee Maker, Running Spilling Coffee - Epidemic Sound - 2668-7373.wav-e3d462e5dbd380963d4727cd414429a2.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

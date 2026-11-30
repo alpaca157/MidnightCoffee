@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://3gn4bepr4j2a"
+path="res://.godot/imported/ES_Ambience, Forest, Summer, Early Morning, Calm, Birds 02 - Epidemic Sound.mp3-1a55a820f88020feab827a20fe55cc7a.mp3str"
+
+[deps]
+
+source_file="res://assets/audios/ES_Ambience, Forest, Summer, Early Morning, Calm, Birds 02 - Epidemic Sound.mp3"
+dest_files=["res://.godot/imported/ES_Ambience, Forest, Summer, Early Morning, Calm, Birds 02 - Epidemic Sound.mp3-1a55a820f88020feab827a20fe55cc7a.mp3str"]
+
+[params]
+
+loop=true
+loop_offset=0.0
+bpm=0.0
+beat_count=0
+bar_beats=4

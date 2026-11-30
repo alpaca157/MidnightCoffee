@@ -1,0 +1,44 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bbb4k7odmdw7x"
+path.s3tc="res://.godot/imported/chocolate_cake_2.jpg-a2fb54ccb0b7bb893cc67bddb1c72f63.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "7b56f5e611ce7150bd7217e93202fa69"
+}
+
+[deps]
+
+source_file="res://assets/mini assets/chocolate_cake_2.jpg"
+dest_files=["res://.godot/imported/chocolate_cake_2.jpg-a2fb54ccb0b7bb893cc67bddb1c72f63.s3tc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/normal_map=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=1
+roughness/src_normal="res://assets/mini assets/chocolate_cake_2.jpg"
+process/channel_remap/red=0
+process/channel_remap/green=1
+process/channel_remap/blue=2
+process/channel_remap/alpha=3
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=0
