@@ -26,6 +26,7 @@ GameManager="*uid://crthve6872pke"
 SaveSystem="*uid://c0x1845ridd7s"
 InventoryHud="*uid://cyt73di8csefx"
 CafeteriaManager="*uid://d05di5bpfokc7"
+ControladorDemo="*uid://b3v5p6cfnuyky"
 
 [display]
 

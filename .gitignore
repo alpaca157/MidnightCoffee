@@ -1,2 +1,7 @@
-# Godot 4+ specific ignores
 .godot/
+*.translation
+build/
+*.x86_64
+*.pck
+*.exe
+*.zip

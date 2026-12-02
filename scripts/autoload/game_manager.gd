@@ -2,6 +2,9 @@ extends Node
 
 signal inventario_atualizado
 signal dinheiro_atualizado(novo_valor: float)
+signal item_consumido(tipo_efeito: String, duracao: float, nome_item: String)
+signal consumo_bloqueado(motivo: String)
+signal slot_selecionado_alterado(novo_indice: int)
 
 enum Phase {
 	ESTRADA = 0,
@@ -24,6 +27,7 @@ var dinheiro: float = 50.0
 var inventory: Array[String] = []
 var equipped_item: String = ""
 var slots: Array[Dictionary] = [{}, {}, {}, {}]
+var slot_selecionado: int = 0
 
 var progression_flags: Dictionary = {
 	"cafeteria_closed": false,
@@ -33,11 +37,9 @@ var progression_flags: Dictionary = {
 	"puzzle_3_solved": false
 }
 
-# Estados de restrição de salvamento no Submundo
 var is_being_chased: bool = false
 var is_hiding_in_locker: bool = false
 
-# Posição pendente ao carregar um save
 var pending_player_position: Vector3 = Vector3.ZERO
 var pending_player_rotation_y: float = 0.0
 var has_pending_transform: bool = false
@@ -53,6 +55,7 @@ func start_new_game(slot: int = 1) -> void:
 	inventory.clear()
 	equipped_item = ""
 	slots = [{}, {}, {}, {}]
+	slot_selecionado = 0
 
 	is_being_chased = false
 	is_hiding_in_locker = false
@@ -67,6 +70,7 @@ func start_new_game(slot: int = 1) -> void:
 
 	dinheiro_atualizado.emit(dinheiro)
 	inventario_atualizado.emit()
+	slot_selecionado_alterado.emit(slot_selecionado)
 	get_tree().paused = false
 	change_scene_to(SCENE_PHASE_0_ESTRADA)
 
@@ -114,8 +118,13 @@ func return_to_main_menu() -> void:
 
 
 # =========================================================
-# INVENTÁRIO (4 SLOTS) E CARTEIRA
+# INVENTÁRIO (4 SLOTS), CARTEIRA E CONSUMO
 # =========================================================
+
+func selecionar_slot(indice: int) -> void:
+	slot_selecionado = clampi(indice, 0, MAX_SLOTS - 1)
+	slot_selecionado_alterado.emit(slot_selecionado)
+
 
 func adicionar_gorjeta(valor: float) -> void:
 	if valor <= 0.0:
@@ -132,7 +141,17 @@ func tem_espaco_livre() -> bool:
 	return false
 
 
-func adicionar_item(id: String, nome: String, descricao: String, preco: float, pago: bool = false, icone: Texture2D = null) -> bool:
+func adicionar_item(
+	id: String,
+	nome: String,
+	descricao: String,
+	preco: float,
+	pago: bool = false,
+	icone: Texture2D = null,
+	modelo_3d: PackedScene = null,
+	tipo_efeito: String = "Comida/Bebida Normal",
+	duracao_efeito: float = 10.0
+) -> bool:
 	for i in range(MAX_SLOTS):
 		if slots[i].is_empty():
 			slots[i] = {
@@ -141,7 +160,10 @@ func adicionar_item(id: String, nome: String, descricao: String, preco: float, p
 				"descricao": descricao,
 				"preco": preco,
 				"pago": pago,
-				"icone": icone
+				"icone": icone,
+				"modelo_3d": modelo_3d,
+				"tipo_efeito": tipo_efeito,
+				"duracao_efeito": duracao_efeito
 			}
 			inventario_atualizado.emit()
 			return true
@@ -152,6 +174,50 @@ func remover_item_indice(indice: int) -> void:
 	if indice >= 0 and indice < MAX_SLOTS:
 		slots[indice] = {}
 		inventario_atualizado.emit()
+
+
+func consumir_item_selecionado() -> bool:
+	if slot_selecionado < 0 or slot_selecionado >= slots.size():
+		return false
+
+	var item = slots[slot_selecionado]
+	if item == null or (item is Dictionary and item.is_empty()):
+		return false
+
+	var tipo_efeito: String = item.get("tipo_efeito", "Comida/Bebida Normal")
+	var duracao: float = float(item.get("duracao_efeito", 10.0))
+	var nome_item: String = item.get("nome", "Item")
+
+	slots[slot_selecionado] = {}
+	if has_signal("inventario_atualizado"):
+		inventario_atualizado.emit()
+
+	var efeitos := get_tree().get_nodes_in_group("efeito_consumo")
+	if not efeitos.is_empty() and efeitos[0].has_method("aplicar_efeito"):
+		efeitos[0].aplicar_efeito(tipo_efeito, duracao, nome_item)
+
+	return true
+
+
+func consumir_item_indice(indice: int) -> bool:
+	if indice < 0 or indice >= MAX_SLOTS or slots[indice].is_empty():
+		return false
+
+	var item: Dictionary = slots[indice]
+
+	# Impede consumir um produto antes de pagar no caixa
+	if not item.get("pago", true):
+		consumo_bloqueado.emit("Pague %s no caixa antes de consumir!" % item.get("nome", "o item"))
+		return false
+
+	var efeito: String = item.get("tipo_efeito", "Comida/Bebida Normal")
+	var duracao: float = float(item.get("duracao_efeito", 10.0))
+	var nome: String = item.get("nome", "Item")
+
+	slots[indice] = {}
+	inventario_atualizado.emit()
+	item_consumido.emit(efeito, duracao, nome)
+	return true
 
 
 func obter_itens_nao_pagos() -> Array[Dictionary]:

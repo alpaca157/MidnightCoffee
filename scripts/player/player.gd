@@ -7,7 +7,7 @@ extends CharacterBody3D
 @export var velocidade_agachado: float = 2.5
 @export var forca_pulo: float = 4.5
 @export var sensibilidade_mouse: float = 0.002
-@export var alcance_interacao: float = 2.2
+@export var alcance_interacao: float = 3.5
 @export var deslocamento_sentar: Vector3 = Vector3(0.0, -0.45, -0.12)
 
 @export_group("Agachar")
@@ -18,7 +18,6 @@ extends CharacterBody3D
 @export_group("Animações")
 @export var nome_animacao_sentar: String = "Sit"
 @export var nome_animacao_parado: String = "Idle"
-
 
 @export_group("Áudio")
 @export var intervalo_passo_andar: float = 0.72
@@ -47,9 +46,11 @@ var prompt_label: Label = null
 var carro_olhado: Node = null
 var estacao_olhada: Node = null
 var tempo_proximo_passo: float = 0.0
+var multiplicador_velocidade: float = 1.0
 
 
 func _ready() -> void:
+	add_to_group("player")
 	if colisao == null:
 		colisao = get_node_or_null("CollisionShape3D")
 
@@ -95,8 +96,15 @@ func _criar_hud_player() -> void:
 	canvas.add_child(prompt_label)
 
 
+func _esta_em_dialogo() -> bool:
+	for npc_ou_caixa in get_tree().get_nodes_in_group("caixa_loja"):
+		if npc_ou_caixa.get("em_dialogo"):
+			return true
+	return false
+
+
 func _process(_delta: float) -> void:
-	if no_carro or get_tree().paused:
+	if no_carro or get_tree().paused or _esta_em_dialogo():
 		if prompt_label:
 			prompt_label.text = ""
 		return
@@ -142,7 +150,7 @@ func _verificar_mira_interacao() -> void:
 		elif alvo.has_method("interagir"):
 			estacao_olhada = alvo
 			if prompt_label:
-				prompt_label.text = alvo.obter_prompt()
+				prompt_label.text = alvo.obter_prompt() if alvo.has_method("obter_prompt") else ""
 			return
 
 	if prompt_label:
@@ -156,12 +164,17 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.keycode == KEY_SHIFT and not event.pressed:
 		Input.action_release("sprint")
 
+	# Se estiver em diálogo, deixa o diálogo tratar o avanço de fala
+	if _esta_em_dialogo():
+		return
+
 	if sentado:
 		if event.is_action_pressed("interact") or event.is_action_pressed("jump"):
 			get_viewport().set_input_as_handled()
 			levantar_do_assento()
 		return
 
+	# TECLA E -> Apenas interage com carro, assento, portas, produtos, caixa e NPCs
 	if event.is_action_pressed("interact"):
 		if carro_olhado:
 			_tentar_entrar_no_carro()
@@ -171,10 +184,17 @@ func _input(event: InputEvent) -> void:
 		elif estacao_olhada:
 			get_viewport().set_input_as_handled()
 			estacao_olhada.interagir()
+		return
+
+	# BOTÃO DIREITO DO MOUSE -> Come/bebe APENAS o item do slot selecionado (se não estiver vazio)
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+			if GameManager.consumir_item_selecionado():
+				get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if no_carro or get_tree().paused:
+	if no_carro or get_tree().paused or _esta_em_dialogo():
 		return
 
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
@@ -190,6 +210,12 @@ func _physics_process(delta: float) -> void:
 		cooldown_entrada -= delta
 
 	if no_carro:
+		return
+
+	if _esta_em_dialogo():
+		velocity = Vector3.ZERO
+		if som_passos and som_passos.playing:
+			som_passos.stop()
 		return
 
 	if sentado:
@@ -228,6 +254,7 @@ func _physics_process(delta: float) -> void:
 		vel_atual = velocidade_agachado
 	elif correndo:
 		vel_atual = velocidade_correr
+	vel_atual *= multiplicador_velocidade
 
 	if direction:
 		velocity.x = direction.x * vel_atual
@@ -278,7 +305,6 @@ func sentar_no_assento(assento: AssentoCafeteria) -> void:
 	global_position = assento.obter_posicao_sentar()
 	look_at(global_position + dir, Vector3.UP)
 
-	# Aplica o deslocamento local para a bacia ficar no banco e os pés no chão à frente
 	translate_object_local(deslocamento_sentar)
 
 	rotacao_camera_x = 0.0
@@ -288,7 +314,6 @@ func sentar_no_assento(assento: AssentoCafeteria) -> void:
 		anim_tree.active = false
 
 	if anim_player:
-		# Procura por "sit" ignorando maiúsculas/minúsculas caso tenha prefixo
 		for anim_nome in anim_player.get_animation_list():
 			if anim_nome.to_lower() == nome_animacao_sentar.to_lower() or anim_nome.to_lower().ends_with("/" + nome_animacao_sentar.to_lower()):
 				anim_player.speed_scale = 1.0

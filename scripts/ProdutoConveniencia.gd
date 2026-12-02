@@ -1,16 +1,28 @@
 class_name ProdutoConveniencia
 extends Area3D
 
-@export_group("Dados do Produto")
-@export var id_produto: String = "energetico"
-@export var nome_produto: String = "Energético"
-@export_multiline var descricao_produto: String = "Mantém você acordada durante a noite."
-@export var preco: float = 6.50
-@export var icone: Texture2D # Arraste a imagem .png do produto aqui
+@export_group("Configuração do Produto")
+@export var nome_produto: String = "Produto":
+	set(valor):
+		nome_produto = valor
+		if id_produto == "" or id_produto == "produto":
+			id_produto = valor.to_snake_case()
+
+@export var id_produto: String = "produto"
+@export var preco: float = 5.00
+@export_multiline var descricao_inventario: String = "Descrição que aparece na mochila."
+@export var texto_pegar: String = "[E] Pegar %s ($ %.2f)"
+
+@export_group("Consumo e Efeitos")
+@export_enum("Comida/Bebida Normal", "Energetico (Velocidade)", "Cerveja (Tontura)") var tipo_efeito: String = "Comida/Bebida Normal"
+@export var duracao_efeito: float = 10.0
+
+@export_group("Visual do Inventário")
+@export var modelo_3d: PackedScene ## Usado apenas no inventário (não spawna na prateleira)
+@export var icone_opcional: Texture2D
 
 @export_group("Comportamento na Prateleira")
-@export var estoque_ilimitado: bool = true # Se false, o modelo 3D some ao pegar
-@export var malha_visual: Node3D # Opcional: arraste o MeshInstance3D do produto se estoque_ilimitado = false
+@export var estoque_ilimitado: bool = true
 
 var feedback_temporario: String = ""
 var tempo_feedback: float = 0.0
@@ -29,7 +41,12 @@ func obter_prompt() -> String:
 		return ""
 	if feedback_temporario != "":
 		return feedback_temporario
-	return "[E] Pegar %s ($ %.2f)" % [nome_produto, preco]
+
+	if "%s" in texto_pegar and ("%.2f" in texto_pegar or "%f" in texto_pegar):
+		return texto_pegar % [nome_produto, preco]
+	elif "%s" in texto_pegar:
+		return texto_pegar % nome_produto
+	return texto_pegar
 
 
 func interagir() -> void:
@@ -40,21 +57,23 @@ func interagir() -> void:
 		_mostrar_feedback("Mochila cheia! (Máx. 4 itens)", 1.5)
 		return
 
+	var id_final := id_produto if id_produto != "" else nome_produto.to_snake_case()
 	var pegou := GameManager.adicionar_item(
-		id_produto,
+		id_final,
 		nome_produto,
-		descricao_produto,
+		descricao_inventario,
 		preco,
-		false, # Entra como "Não pago" até passar no caixa
-		icone
+		false,
+		icone_opcional,
+		modelo_3d,
+		tipo_efeito,
+		duracao_efeito
 	)
 
 	if pegou:
 		_mostrar_feedback("Pegou %s (Pague no caixa)" % nome_produto, 1.5)
 		if not estoque_ilimitado:
 			disponivel = false
-			if malha_visual:
-				malha_visual.visible = false
 			monitoring = false
 			monitorable = false
 

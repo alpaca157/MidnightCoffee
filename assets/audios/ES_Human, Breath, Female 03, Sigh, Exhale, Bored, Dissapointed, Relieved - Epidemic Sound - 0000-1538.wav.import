@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://mogbte33jov6"
+path="res://.godot/imported/ES_Human, Breath, Female 03, Sigh, Exhale, Bored, Dissapointed, Relieved - Epidemic Sound - 0000-1538.wav-9ef64284e1ce488e07a45c3e4e7da26b.sample"
+
+[deps]
+
+source_file="res://assets/audios/ES_Human, Breath, Female 03, Sigh, Exhale, Bored, Dissapointed, Relieved - Epidemic Sound - 0000-1538.wav"
+dest_files=["res://.godot/imported/ES_Human, Breath, Female 03, Sigh, Exhale, Bored, Dissapointed, Relieved - Epidemic Sound - 0000-1538.wav-9ef64284e1ce488e07a45c3e4e7da26b.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2
