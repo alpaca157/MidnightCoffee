@@ -1,0 +1,20 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cy3xemvd1fl6q"]
+
+[ext_resource type="Texture2D" uid="uid://bhodurul6rmo2" path="res://assets/submundo/texturas/Asphalt031_1K-JPG/Asphalt031_1K-JPG_AmbientOcclusion.jpg" id="AmbientOcclusion"]
+[ext_resource type="Texture2D" uid="uid://1rccxvxbtve2" path="res://assets/submundo/texturas/Asphalt031_1K-JPG/Asphalt031_1K-JPG_Color.jpg" id="Color"]
+[ext_resource type="Texture2D" uid="uid://hmgo48ngr318" path="res://assets/submundo/texturas/Asphalt031_1K-JPG/Asphalt031_1K-JPG_Displacement.jpg" id="Displacement"]
+[ext_resource type="Texture2D" uid="uid://bc8bl3y2o8mul" path="res://assets/submundo/texturas/Asphalt031_1K-JPG/Asphalt031_1K-JPG_NormalGL.jpg" id="NormalGL"]
+[ext_resource type="Texture2D" uid="uid://c3ajueup5wlbi" path="res://assets/submundo/texturas/Asphalt031_1K-JPG/Asphalt031_1K-JPG_Roughness.jpg" id="Roughness"]
+
+[resource]
+albedo_texture = ExtResource("Color")
+roughness_texture = ExtResource("Roughness")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_texture = ExtResource("NormalGL")
+ao_enabled = true
+ao_texture = ExtResource("AmbientOcclusion")
+ao_texture_channel = 4
+heightmap_scale = 1.0
+heightmap_texture = ExtResource("Displacement")
+uv1_triplanar = true

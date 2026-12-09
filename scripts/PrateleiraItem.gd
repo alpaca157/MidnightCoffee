@@ -5,6 +5,7 @@ extends Area3D
 @export_multiline var item_descricao: String = "bla bla bla"
 @export var preco: float = 12.0
 @export var estoque_infinito: bool = true
+@export var icone: Texture2D
 
 var jogador_perto: Node3D = null
 var aviso_label: Label
@@ -60,7 +61,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			aviso_label.text = "Inventário cheio! (Máx. 4 itens)"
 			return
 
-		var pegou := GameManager.adicionar_item(item_id, item_nome, item_descricao, preco, false)
+		var pegou := GameManager.adicionar_item(item_id, item_nome, item_descricao, preco, false, icone)
 		if pegou:
 			aviso_label.text = "Pegou: %s (Pague no caixa)" % item_nome
 			if not estoque_infinito:

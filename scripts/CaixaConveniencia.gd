@@ -50,7 +50,7 @@ func _ready() -> void:
 
 	if som_pagamento:
 		audio_pagamento = AudioStreamPlayer3D.new()
-		audio_pagamento.stream = som_pagamento
+		audio_pagamento.volume_db = -16.0
 		add_child(audio_pagamento)
 
 	if som_bleep_npc:

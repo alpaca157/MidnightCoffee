@@ -14,6 +14,7 @@ enum TipoEstacao {
 @export var item_necessario: String = ""
 @export var item_gerado: String = ""
 @export var tempo_preparo: float = 3.0
+@export var modelo_3d_gerado: PackedScene ## Arraste aqui o modelo 3D (caneca, bolo, garrafa, etc.)
 @export var som_caixa_registradora: AudioStream
 
 @onready var som_maquina: AudioStreamPlayer3D = get_node_or_null("SomMaquina")
@@ -44,7 +45,7 @@ func _process(delta: float) -> void:
 			preparando = false
 			if som_maquina and som_maquina.playing:
 				som_maquina.stop()
-			CafeteriaManager.definir_item_mao(item_gerado)
+			_entregar_item_para_mao(item_gerado)
 			_mostrar_feedback("Pronto! Pegou " + CafeteriaManager.NOMES_ITENS.get(item_gerado, item_gerado), 1.5)
 
 
@@ -80,9 +81,9 @@ func obter_prompt() -> String:
 			return "Precisa segurar uma caneca vazia"
 
 		TipoEstacao.BALCAO_ENTREGA:
-			if mao != "":
+			if mao != "" and CafeteriaManager.pedido_atual != "":
 				return "[E] Entregar " + CafeteriaManager.NOMES_ITENS.get(mao, mao)
-			return "[E] Simular Pedido (Teste)"
+			return ""
 
 		TipoEstacao.LIXEIRA:
 			if mao != "":
@@ -101,13 +102,13 @@ func interagir() -> void:
 	match tipo:
 		TipoEstacao.PEGAR_ITEM:
 			if mao == "":
-				CafeteriaManager.definir_item_mao(item_gerado)
+				_entregar_item_para_mao(item_gerado)
 			else:
 				_mostrar_feedback("Este slot já tem um item! Troque com 1-4.", 1.5)
 
 		TipoEstacao.TRANSFORMAR_IMEDIATO:
 			if mao == item_necessario:
-				CafeteriaManager.definir_item_mao(item_gerado)
+				_entregar_item_para_mao(item_gerado)
 			else:
 				if item_necessario == "prato":
 					_mostrar_feedback("Segure um prato vazio primeiro!", 1.5)
@@ -126,22 +127,23 @@ func interagir() -> void:
 				_mostrar_feedback("Segure uma caneca vazia primeiro!", 1.5)
 
 		TipoEstacao.BALCAO_ENTREGA:
-			if mao == "":
-				CafeteriaManager.gerar_pedido_aleatorio()
-				_mostrar_feedback("Novo pedido gerado!", 1.5)
-			else:
+			if mao != "" and CafeteriaManager.pedido_atual != "":
 				var resultado := CafeteriaManager.entregar_pedido_no_balcao()
 				if resultado == "correto":
 					_mostrar_feedback("Pedido entregue! Cliente pagou!", 2.5)
 				elif resultado == "errado":
 					_mostrar_feedback("Pedido errado! O cliente recusou. Refaça!", 2.5)
-				elif resultado == "sem_pedido":
-					_mostrar_feedback("Item entregue no balcão.", 1.5)
 
 		TipoEstacao.LIXEIRA:
 			if mao != "":
 				CafeteriaManager.limpar_mao()
 				_mostrar_feedback("Item descartado.", 1.2)
+
+
+func _entregar_item_para_mao(id_novo: String) -> void:
+	if modelo_3d_gerado != null:
+		CafeteriaManager.set_meta("modelo_3d_" + id_novo, modelo_3d_gerado)
+	CafeteriaManager.definir_item_mao(id_novo)
 
 
 func _mostrar_feedback(msg: String, duracao: float) -> void:

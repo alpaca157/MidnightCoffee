@@ -18,8 +18,8 @@ extends Area3D
 @export var duracao_efeito: float = 10.0
 
 @export_group("Visual do Inventário")
-@export var modelo_3d: PackedScene ## Usado apenas no inventário (não spawna na prateleira)
-@export var icone_opcional: Texture2D
+@export_file("*.glb", "*.gltf", "*.tscn", "*.scn") var caminho_modelo_3d: String = ""
+@export_file("*.png", "*.jpg", "*.webp", "*.tres") var caminho_icone_opcional: String = ""
 
 @export_group("Comportamento na Prateleira")
 @export var estoque_ilimitado: bool = true
@@ -57,6 +57,14 @@ func interagir() -> void:
 		_mostrar_feedback("Mochila cheia! (Máx. 4 itens)", 1.5)
 		return
 
+	var cena_modelo: PackedScene = null
+	if caminho_modelo_3d != "" and ResourceLoader.exists(caminho_modelo_3d):
+		cena_modelo = load(caminho_modelo_3d) as PackedScene
+
+	var tex_icone: Texture2D = null
+	if caminho_icone_opcional != "" and ResourceLoader.exists(caminho_icone_opcional):
+		tex_icone = load(caminho_icone_opcional) as Texture2D
+
 	var id_final := id_produto if id_produto != "" else nome_produto.to_snake_case()
 	var pegou := GameManager.adicionar_item(
 		id_final,
@@ -64,8 +72,8 @@ func interagir() -> void:
 		descricao_inventario,
 		preco,
 		false,
-		icone_opcional,
-		modelo_3d,
+		tex_icone,
+		cena_modelo,
 		tipo_efeito,
 		duracao_efeito
 	)

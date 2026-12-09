@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnb54eulswnaj"
-path="res://.godot/imported/foods_and_fruits_pack_low_poly_56.jpg-d98f99e3b228a538c8b5660f2a792484.ctex"
+path.s3tc="res://.godot/imported/foods_and_fruits_pack_low_poly_56.jpg-d98f99e3b228a538c8b5660f2a792484.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "acd44e4e3908216fa27a7dcd65c40b09"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/mini assets/mini assets conveniencia/foods_and_fruits_pack_low_poly_56.jpg"
-dest_files=["res://.godot/imported/foods_and_fruits_pack_low_poly_56.jpg-d98f99e3b228a538c8b5660f2a792484.ctex"]
+dest_files=["res://.godot/imported/foods_and_fruits_pack_low_poly_56.jpg-d98f99e3b228a538c8b5660f2a792484.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

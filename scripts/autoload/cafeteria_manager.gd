@@ -4,14 +4,9 @@ signal estado_atualizado
 signal turno_concluido
 signal porta_fundos_desbloqueada
 
-# IDs padronizados de todos os itens possíveis na mão do player:
-# "" (mãos vazias)
-# "agua", "refri"
-# "prato", "bolo", "salgado"
-# "caneca", "cha_maca", "cha_laranja", "expresso", "expresso_alcoolico", "cafe_base", "capuccino"
+@export var meta_clientes_turno: int = 6
 
-@export var meta_clientes_turno: int = 8
-
+var turno_ativo: bool = false
 var item_na_mao: String = ""
 var pedido_atual: String = ""
 var clientes_atendidos: int = 0
@@ -82,32 +77,67 @@ func _criar_hud_superior() -> void:
 	_atualizar_textos_hud()
 
 
+func iniciar_turno() -> void:
+	turno_ativo = true
+	item_na_mao = ""
+	pedido_atual = ""
+	clientes_atendidos = 0
+	turno_encerrado = false
+	porta_fundos_liberada = false
+	_atualizar_textos_hud()
+	estado_atualizado.emit()
+
+
+func resetar_turno() -> void:
+	turno_ativo = false
+	item_na_mao = ""
+	pedido_atual = ""
+	clientes_atendidos = 0
+	turno_encerrado = false
+	porta_fundos_liberada = false
+	_atualizar_textos_hud()
+	estado_atualizado.emit()
+
+
 func configurar_som_pagamento(stream: AudioStream) -> void:
 	if som_pagamento:
 		som_pagamento.stream = stream
 
 
 func definir_pedido(novo_pedido: String) -> void:
-	pedido_atual = novo_pedido
+	pedido_atual = novo_pedido.strip_edges().to_lower()
+	if pedido_atual == "cafe_expresso":
+		pedido_atual = "expresso"
 	_atualizar_textos_hud()
 	estado_atualizado.emit()
 
 
-func gerar_pedido_aleatorio() -> void:
-	if turno_encerrado:
-		return
-	var opcoes := ["agua", "refri", "bolo", "salgado", "cha_maca", "cha_laranja", "expresso", "expresso_alcoolico", "capuccino"]
-	definir_pedido(opcoes.pick_random())
-
-
 func definir_item_mao(novo_item: String) -> void:
-	item_na_mao = novo_item
+	item_na_mao = novo_item.strip_edges().to_lower()
+	if item_na_mao == "cafe_expresso":
+		item_na_mao = "expresso"
 	_atualizar_textos_hud()
 	estado_atualizado.emit()
 
 
 func limpar_mao() -> void:
 	definir_item_mao("")
+
+
+func registrar_entrega_concluida() -> void:
+	pedido_atual = ""
+	clientes_atendidos += 1
+
+	if som_pagamento and som_pagamento.stream:
+		som_pagamento.play()
+
+	if clientes_atendidos >= meta_clientes_turno and not turno_encerrado:
+		turno_encerrado = true
+		turno_ativo = false
+		turno_concluido.emit()
+
+	_atualizar_textos_hud()
+	estado_atualizado.emit()
 
 
 func entregar_pedido_no_balcao() -> String:
@@ -121,18 +151,7 @@ func entregar_pedido_no_balcao() -> String:
 		return "sem_pedido"
 
 	if item_entregue == pedido_atual:
-		pedido_atual = ""
-		clientes_atendidos += 1
-
-		if som_pagamento and som_pagamento.stream:
-			som_pagamento.play()
-
-		if clientes_atendidos >= meta_clientes_turno and not turno_encerrado:
-			turno_encerrado = true
-			turno_concluido.emit()
-
-		_atualizar_textos_hud()
-		estado_atualizado.emit()
+		registrar_entrega_concluida()
 		return "correto"
 	else:
 		_atualizar_textos_hud()
@@ -142,6 +161,7 @@ func entregar_pedido_no_balcao() -> String:
 
 func liberar_porta_fundos() -> void:
 	porta_fundos_liberada = true
+	turno_ativo = false
 	_atualizar_textos_hud()
 	porta_fundos_desbloqueada.emit()
 
@@ -153,12 +173,13 @@ func _atualizar_textos_hud() -> void:
 	if label_instrucao == null:
 		return
 
-	if turno_encerrado and porta_fundos_liberada:
-		label_instrucao.text = "Expediente encerrado! Saia pela porta dos fundos."
+	# Só mostra o contador enquanto o turno da cafeteria estiver ativo
+	if not turno_ativo or turno_encerrado:
+		label_instrucao.text = ""
 		return
 
 	if pedido_atual == "":
-		label_instrucao.text = ""
+		label_instrucao.text = "Clientes atendidos: %d / %d" % [clientes_atendidos, meta_clientes_turno]
 		return
 
 	label_instrucao.text = _obter_passo_atual()

@@ -4,14 +4,17 @@ var aberto: bool = false
 var slot_selecionado: int = -1 # Slot focado na janela de inspeção (0 a 3)
 var slot_ativo: int = 0        # Slot equipado na mão no gameplay (0 a 3)
 
-# Hotbar rápida (canto inferior esquerdo no gameplay)
+# Mini HUD fixa do dinheiro no topo (visível o tempo inteiro)
+var hud_dinheiro_fixa: PanelContainer
+var label_dinheiro_fixo: Label
+
+# Hotbar rápida (canto inferior esquerdo no gameplay - somente ícones)
 var hotbar_container: HBoxContainer
 var hotbar_botoes: Array[Button] = []
+var hotbar_icones: Array[TextureRect] = []
 
 # Modal central ao apertar 'I'
 var modal_overlay: ColorRect
-var painel_carteira: PanelContainer
-var label_dinheiro: Label
 var modal_slots_botoes: Array[Button] = []
 var modal_slots_icones: Array[TextureRect] = []
 var modal_slots_nomes: Array[Label] = []
@@ -25,7 +28,10 @@ var label_item_status: Label
 var btn_descartar: Button
 var btn_equipar: Button
 
-# Estilos visuais (paleta café/dourado igual ao resto do seu HUD)
+# Cache de miniaturas 3D e ícones gerados
+var cache_icones_gerados: Dictionary = {}
+
+# Estilos visuais (paleta café/dourado)
 var estilo_slot_normal: StyleBoxFlat
 var estilo_slot_ativo: StyleBoxFlat
 var estilo_painel_modal: StyleBoxFlat
@@ -111,7 +117,36 @@ func _esta_em_gameplay() -> bool:
 
 func _construir_ui() -> void:
 	# =========================================================
-	# 1. HOTBAR RÁPIDA (4 SLOTS NO CANTO INFERIOR ESQUERDO)
+	# 0. MINI HUD FIXA DO DINHEIRO NO TOPO (VISÍVEL O TEMPO TODO)
+	# =========================================================
+	hud_dinheiro_fixa = PanelContainer.new()
+	hud_dinheiro_fixa.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	hud_dinheiro_fixa.offset_right = -24
+	hud_dinheiro_fixa.offset_top = 20
+	hud_dinheiro_fixa.offset_left = -205
+	hud_dinheiro_fixa.offset_bottom = 64
+	hud_dinheiro_fixa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_dinheiro_fixa.add_theme_stylebox_override("panel", estilo_slot_ativo)
+	add_child(hud_dinheiro_fixa)
+
+	var margin_din := MarginContainer.new()
+	margin_din.add_theme_constant_override("margin_left", 14)
+	margin_din.add_theme_constant_override("margin_right", 14)
+	margin_din.add_theme_constant_override("margin_top", 4)
+	margin_din.add_theme_constant_override("margin_bottom", 4)
+	margin_din.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_dinheiro_fixa.add_child(margin_din)
+
+	label_dinheiro_fixo = Label.new()
+	label_dinheiro_fixo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label_dinheiro_fixo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label_dinheiro_fixo.add_theme_font_size_override("font_size", 18)
+	label_dinheiro_fixo.add_theme_color_override("font_color", Color("#DFB775"))
+	label_dinheiro_fixo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin_din.add_child(label_dinheiro_fixo)
+
+	# =========================================================
+	# 1. HOTBAR RÁPIDA (4 SLOTS NO CANTO INFERIOR ESQUERDO - SÓ ÍCONES)
 	# =========================================================
 	hotbar_container = HBoxContainer.new()
 	hotbar_container.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -126,18 +161,29 @@ func _construir_ui() -> void:
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(74, 74)
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.clip_text = true
-		btn.add_theme_font_size_override("font_size", 12)
-		btn.add_theme_color_override("font_color", Color("#F5E8D3"))
+		btn.text = ""
 		btn.pressed.connect(func() -> void: selecionar_slot_ativo(i))
 		hotbar_container.add_child(btn)
 		hotbar_botoes.append(btn)
+
+		var tex_hb := TextureRect.new()
+		tex_hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tex_hb.offset_left = 8
+		tex_hb.offset_top = 8
+		tex_hb.offset_right = -8
+		tex_hb.offset_bottom = -8
+		tex_hb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex_hb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tex_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(tex_hb)
+		hotbar_icones.append(tex_hb)
 
 		var num_lbl := Label.new()
 		num_lbl.text = str(i + 1)
 		num_lbl.position = Vector2(6, 3)
 		num_lbl.add_theme_font_size_override("font_size", 11)
 		num_lbl.add_theme_color_override("font_color", Color("#DFB775"))
+		num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		btn.add_child(num_lbl)
 
 	# =========================================================
@@ -149,31 +195,6 @@ func _construir_ui() -> void:
 	modal_overlay.visible = false
 	add_child(modal_overlay)
 
-	# 2A. CARTEIRA NO CANTO SUPERIOR DIREITO (IGUAL AO SEU DESENHO)
-	painel_carteira = PanelContainer.new()
-	painel_carteira.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	painel_carteira.offset_right = -28
-	painel_carteira.offset_top = 24
-	painel_carteira.offset_left = -250
-	painel_carteira.offset_bottom = 82
-	painel_carteira.add_theme_stylebox_override("panel", estilo_painel_modal)
-	modal_overlay.add_child(painel_carteira)
-
-	var margin_cart := MarginContainer.new()
-	margin_cart.add_theme_constant_override("margin_left", 16)
-	margin_cart.add_theme_constant_override("margin_right", 16)
-	margin_cart.add_theme_constant_override("margin_top", 8)
-	margin_cart.add_theme_constant_override("margin_bottom", 8)
-	painel_carteira.add_child(margin_cart)
-
-	label_dinheiro = Label.new()
-	label_dinheiro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label_dinheiro.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label_dinheiro.add_theme_font_size_override("font_size", 20)
-	label_dinheiro.add_theme_color_override("font_color", Color("#DFB775"))
-	margin_cart.add_child(label_dinheiro)
-
-	# 2B. JANELA CENTRAL DA MOCHILA / INVENTÁRIO
 	var centro := CenterContainer.new()
 	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
 	modal_overlay.add_child(centro)
@@ -251,7 +272,7 @@ func _construir_ui() -> void:
 		btn_slot.add_child(vbox_slot)
 
 		var tex := TextureRect.new()
-		tex.custom_minimum_size = Vector2(64, 64)
+		tex.custom_minimum_size = Vector2(68, 68)
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -298,7 +319,7 @@ func _construir_ui() -> void:
 	vbox_img.add_child(label_item_nome)
 
 	textura_preview = TextureRect.new()
-	textura_preview.custom_minimum_size = Vector2(96, 96)
+	textura_preview.custom_minimum_size = Vector2(104, 104)
 	textura_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	textura_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	textura_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -311,7 +332,6 @@ func _construir_ui() -> void:
 	label_placeholder_img.add_theme_color_override("font_color", Color("#8C7A6B"))
 	vbox_img.add_child(label_placeholder_img)
 
-	# Linha divisória horizontal (igual ao risco no meio do seu desenho)
 	var separador := HSeparator.new()
 	vbox_detalhe.add_child(separador)
 
@@ -363,7 +383,6 @@ func _input(event: InputEvent) -> void:
 	if not visible or get_tree().paused:
 		return
 
-	# Se o inventário estiver aberto, ESC fecha ele antes de abrir o menu de pausa
 	if aberto and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		alternar_inventario()
@@ -374,7 +393,6 @@ func _input(event: InputEvent) -> void:
 		alternar_inventario()
 		return
 
-	# Seleção rápida pelos números 1, 2, 3, 4
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_1, KEY_KP_1:
@@ -410,7 +428,6 @@ func alternar_inventario() -> void:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		_atualizar_carteira(GameManager.dinheiro)
 		_atualizar_tudo()
-		# Já seleciona o slot ativo (ou o primeiro slot que tiver item) ao abrir
 		if not GameManager.slots[slot_ativo].is_empty():
 			_selecionar_slot_modal(slot_ativo)
 		else:
@@ -439,6 +456,7 @@ func selecionar_slot_ativo(indice: int) -> void:
 		return
 
 	slot_ativo = indice
+	GameManager.selecionar_slot(indice)
 	_atualizar_tudo()
 
 	if has_node("/root/CafeteriaManager"):
@@ -461,7 +479,7 @@ func _selecionar_slot_modal(indice: int) -> void:
 	label_item_nome.text = item.get("nome", "Item")
 	label_item_desc.text = item.get("descricao", "Sem descrição.")
 
-	var icone: Texture2D = item.get("icone", null)
+	var icone: Texture2D = _obter_icone_item(item)
 	if icone != null:
 		textura_preview.texture = icone
 		textura_preview.visible = true
@@ -524,31 +542,187 @@ func _sincronizar_cafeteria_para_slot() -> void:
 		if GameManager.slots[slot_ativo].has("id_cafeteria"):
 			GameManager.slots[slot_ativo] = {}
 	else:
+		var nome_item: String = CafeteriaManager.NOMES_ITENS.get(id_mao, id_mao)
+		var modelo_3d: PackedScene = null
+		if CafeteriaManager.has_meta("modelo_3d_" + id_mao):
+			modelo_3d = CafeteriaManager.get_meta("modelo_3d_" + id_mao)
+
 		GameManager.slots[slot_ativo] = {
+			"id": id_mao,
 			"id_cafeteria": id_mao,
-			"nome": CafeteriaManager.NOMES_ITENS.get(id_mao, id_mao),
+			"nome": nome_item,
 			"descricao": "Item da cafeteria pronto para preparo ou entrega.",
 			"icone": null,
+			"modelo_3d": modelo_3d,
 			"pago": true,
 			"preco": 0.0
 		}
 
+	GameManager.inventario_atualizado.emit()
+	GameManager.slot_selecionado_alterado.emit(slot_ativo)
 	_atualizar_tudo()
+
+
+func _obter_icone_item(item: Dictionary) -> Texture2D:
+	if item.is_empty():
+		return null
+
+	# 1. Prioridade: gera miniatura 3D a partir do Modelo 3D se estiver configurado
+	var cena_modelo: PackedScene = item.get("modelo_3d", null)
+	if cena_modelo != null:
+		var chave_modelo := cena_modelo.resource_path if cena_modelo.resource_path != "" else str(cena_modelo.get_instance_id())
+		if cache_icones_gerados.has(chave_modelo):
+			return cache_icones_gerados[chave_modelo]
+		_gerar_miniatura_3d_assincrona(cena_modelo, chave_modelo)
+
+	# 2. Segunda opção: ícone 2D opcional configurado no Inspetor
+	var icone: Texture2D = item.get("icone", null)
+	if icone != null:
+		return icone
+
+	# 3. Fallback gráfico caso não tenha nem modelo 3D nem PNG atribuído
+	var id_busca: String = str(item.get("id_cafeteria", item.get("id", item.get("nome", ""))))
+	return _obter_icone_padrao_por_id(id_busca)
+
+
+func _gerar_miniatura_3d_assincrona(cena_modelo: PackedScene, chave_cache: String) -> void:
+	if cache_icones_gerados.has(chave_cache + "_gerando"):
+		return
+	cache_icones_gerados[chave_cache + "_gerando"] = true
+
+	var svp := SubViewport.new()
+	svp.size = Vector2i(128, 128)
+	svp.transparent_bg = true
+	svp.own_world_3d = true
+	svp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(svp)
+
+	var luz := DirectionalLight3D.new()
+	luz.rotation_degrees = Vector3(-40.0, 35.0, 0.0)
+	luz.light_energy = 1.6
+	svp.add_child(luz)
+
+	var env := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color.WHITE
+	environment.ambient_light_energy = 0.95
+	env.environment = environment
+	svp.add_child(env)
+
+	var raiz_modelo := Node3D.new()
+	svp.add_child(raiz_modelo)
+
+	var instancia := cena_modelo.instantiate()
+	if instancia is Node3D:
+		raiz_modelo.add_child(instancia)
+
+	var aabb := _calcular_aabb_combinada(raiz_modelo)
+	var centro := aabb.get_center()
+	var tamanho_max := maxf(aabb.size.x, maxf(aabb.size.y, aabb.size.z))
+	if tamanho_max <= 0.001:
+		tamanho_max = 0.5
+
+	var cam := Camera3D.new()
+	cam.fov = 35.0
+	var dist := tamanho_max * 2.1
+	cam.position = centro + Vector3(dist * 0.65, dist * 0.55, dist * 0.85)
+	svp.add_child(cam)
+	cam.look_at(centro, Vector3.UP)
+
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+
+	if is_instance_valid(svp):
+		var img := svp.get_texture().get_image()
+		var tex := ImageTexture.create_from_image(img)
+		cache_icones_gerados[chave_cache] = tex
+		svp.queue_free()
+		_atualizar_tudo()
+		if aberto and slot_selecionado != -1:
+			_selecionar_slot_modal(slot_selecionado)
+
+
+func _calcular_aabb_combinada(no: Node) -> AABB:
+	var aabb := AABB()
+	var primeiro := true
+	for filho in no.find_children("*", "VisualInstance3D", true, false):
+		if filho is VisualInstance3D:
+			var box: AABB = filho.global_transform * filho.get_aabb()
+			if primeiro:
+				aabb = box
+				primeiro = false
+			else:
+				aabb = aabb.merge(box)
+	return aabb
+
+
+func _obter_icone_padrao_por_id(id_item: String) -> Texture2D:
+	var chave := id_item.strip_edges().to_lower()
+	if chave == "":
+		return null
+	if cache_icones_gerados.has(chave):
+		return cache_icones_gerados[chave]
+
+	var caminhos_possiveis := [
+		"res://assets/icons/%s.png" % chave,
+		"res://assets/ui/icons/%s.png" % chave,
+		"res://icons/%s.png" % chave
+	]
+	for caminho in caminhos_possiveis:
+		if ResourceLoader.exists(caminho):
+			var tex_carregada := load(caminho) as Texture2D
+			if tex_carregada:
+				cache_icones_gerados[chave] = tex_carregada
+				return tex_carregada
+
+	var cor := Color("#C98A4B")
+	if "agua" in chave:
+		cor = Color("#4DABF7")
+	elif "refri" in chave or "soda" in chave:
+		cor = Color("#FF6B6B")
+	elif "energetico" in chave:
+		cor = Color("#3BC9DB")
+	elif "cerveja" in chave or "alcool" in chave or "vodka" in chave:
+		cor = Color("#FCC419")
+	elif "bolo" in chave or "salgado" in chave:
+		cor = Color("#F08C00")
+	elif "cha" in chave:
+		cor = Color("#69DB7C")
+	elif "prato" in chave or "caneca" in chave:
+		cor = Color("#ADB5BD")
+
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in range(64):
+		for x in range(64):
+			var d := Vector2(x - 32, y - 32).length()
+			if d <= 24.0:
+				img.set_pixel(x, y, cor)
+			elif d <= 27.0:
+				img.set_pixel(x, y, Color("#F5E8D3"))
+
+	var tex_gerada := ImageTexture.create_from_image(img)
+	cache_icones_gerados[chave] = tex_gerada
+	return tex_gerada
 
 
 func _atualizar_tudo() -> void:
 	for i in range(GameManager.MAX_SLOTS):
 		var item: Dictionary = GameManager.slots[i]
 		var nome: String = item.get("nome", "")
-		var icone: Texture2D = item.get("icone", null)
+		var icone: Texture2D = _obter_icone_item(item)
 
-		# Hotbar inferior
-		hotbar_botoes[i].text = "" if item.is_empty() else "\n" + nome
+		# Hotbar inferior: SOMENTE ÍCONE / MINIATURA 3D (sem texto)
+		hotbar_botoes[i].text = ""
+		hotbar_icones[i].texture = icone
+		hotbar_icones[i].visible = (icone != null)
+
 		var estilo_hb := estilo_slot_ativo if i == slot_ativo else estilo_slot_normal
 		hotbar_botoes[i].add_theme_stylebox_override("normal", estilo_hb)
 		hotbar_botoes[i].add_theme_stylebox_override("hover", estilo_hb)
 
-		# Grade 2x2 dentro da janela modal
+		# Grade 2x2 dentro da janela modal (miniatura 3D + nome ao apertar 'I')
 		modal_slots_nomes[i].text = nome
 		modal_slots_icones[i].texture = icone
 		modal_slots_icones[i].visible = (icone != null)
@@ -566,5 +740,5 @@ func _atualizar_estilos_modal() -> void:
 
 
 func _atualizar_carteira(valor: float) -> void:
-	if label_dinheiro:
-		label_dinheiro.text = "Carteira: $ %.2f" % valor
+	if label_dinheiro_fixo:
+		label_dinheiro_fixo.text = "Carteira: $ %.2f" % valor

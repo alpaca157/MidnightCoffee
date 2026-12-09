@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dihr4h08s848h"
+path="res://.godot/imported/ES_Water, Flow, Shower Ambience - Epidemic Sound - 0000-5797.wav-6d9e7188bd534274fee2d86ea300c280.sample"
+
+[deps]
+
+source_file="res://assets/audios/ES_Water, Flow, Shower Ambience - Epidemic Sound - 0000-5797.wav"
+dest_files=["res://.godot/imported/ES_Water, Flow, Shower Ambience - Epidemic Sound - 0000-5797.wav-6d9e7188bd534274fee2d86ea300c280.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

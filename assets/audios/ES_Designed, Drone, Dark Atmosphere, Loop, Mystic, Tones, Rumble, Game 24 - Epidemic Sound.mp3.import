@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bqa336vbga8ae"
+path="res://.godot/imported/ES_Designed, Drone, Dark Atmosphere, Loop, Mystic, Tones, Rumble, Game 24 - Epidemic Sound.mp3-f03058020fe48546871b1344321289de.mp3str"
+
+[deps]
+
+source_file="res://assets/audios/ES_Designed, Drone, Dark Atmosphere, Loop, Mystic, Tones, Rumble, Game 24 - Epidemic Sound.mp3"
+dest_files=["res://.godot/imported/ES_Designed, Drone, Dark Atmosphere, Loop, Mystic, Tones, Rumble, Game 24 - Epidemic Sound.mp3-f03058020fe48546871b1344321289de.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

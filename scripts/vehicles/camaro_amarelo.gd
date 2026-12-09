@@ -38,6 +38,7 @@ var transform_inicial_camera: Transform3D
 
 var gravidade: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var cooldown_interacao: float = 0.0
+var hud_carro: CanvasLayer = null
 var prompt_label: Label = null
 var mira_dot: ColorRect = null
 var alvo_olhado: Area3D = null
@@ -48,12 +49,8 @@ func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	camera_motorista.rotation_order = EULER_ORDER_YXZ
 	transform_inicial_camera = camera_motorista.transform
-	camera_motorista.current = true
 	_criar_hud_completo()
 
-	velocidade_atual = velocidade_inicial
-
-	# Mantém os sons funcionando mesmo quando o jogo estiver pausado no ESC
 	if som_buzina:
 		som_buzina.process_mode = Node.PROCESS_MODE_ALWAYS
 	if som_porta:
@@ -69,17 +66,55 @@ func _ready() -> void:
 		som_radio.unit_size = 1.5
 		som_radio.max_db = 0.0
 		som_radio.finished.connect(_on_musica_terminou)
-		if not musicas_radio.is_empty():
-			som_radio.stream = musicas_radio[indice_musica_atual]
-			som_radio.volume_db = volume_base_radio_db if radio_ligado else -80.0
-			som_radio.play()
+
+	if GameManager.has_pending_transform:
+		global_position = GameManager.pending_car_position
+		rotation.y = GameManager.pending_car_rotation_y
+		jogador_no_carro = GameManager.pending_in_car
+		motor_ligado = GameManager.pending_motor_ligado
+		radio_ligado = GameManager.pending_radio_ligado
+		velocidade_atual = 0.0
+		call_deferred("_reaplicar_transform_save")
+	else:
+		jogador_no_carro = true
+		motor_ligado = true
+		radio_ligado = true
+		velocidade_atual = velocidade_inicial
+
+	camera_motorista.current = jogador_no_carro
+	if hud_carro:
+		hud_carro.visible = jogador_no_carro
+	if prompt_label:
+		prompt_label.text = ("[F] Desligar carro" if motor_ligado else "[F] Ligar carro") if jogador_no_carro else ""
+
+	if som_radio and not musicas_radio.is_empty() and radio_ligado and jogador_no_carro:
+		som_radio.stream = musicas_radio[indice_musica_atual]
+		som_radio.volume_db = volume_base_radio_db
+		som_radio.play()
+
+	if jogador_no_carro:
+		call_deferred("_garantir_player_no_carro")
+
+
+func _garantir_player_no_carro() -> void:
+	if not jogador_no_carro:
+		return
+	var player := get_tree().get_first_node_in_group("player")
+	if player and player.has_method("entrar_modo_carro"):
+		player.entrar_modo_carro()
+
+
+func _reaplicar_transform_save() -> void:
+	global_position = GameManager.pending_car_position
+	rotation.y = GameManager.pending_car_rotation_y
+	velocidade_atual = 0.0
 
 
 func _criar_hud_completo() -> void:
-	var canvas := CanvasLayer.new()
-	canvas.name = "HUDCarro"
-	canvas.layer = 5
-	add_child(canvas)
+	hud_carro = CanvasLayer.new()
+	hud_carro.name = "HUDCarro"
+	hud_carro.layer = 5
+	add_child(hud_carro)
 
 	mira_dot = ColorRect.new()
 	mira_dot.color = Color(1, 1, 1, 0.85)
@@ -91,7 +126,7 @@ func _criar_hud_completo() -> void:
 	mira_dot.offset_right = 2
 	mira_dot.offset_bottom = 2
 	mira_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	canvas.add_child(mira_dot)
+	hud_carro.add_child(mira_dot)
 
 	prompt_label = Label.new()
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -107,12 +142,15 @@ func _criar_hud_completo() -> void:
 	prompt_label.add_theme_constant_override("shadow_offset_x", 2)
 	prompt_label.add_theme_constant_override("shadow_offset_y", 2)
 	prompt_label.text = "[F] Desligar carro"
-	canvas.add_child(prompt_label)
+	hud_carro.add_child(prompt_label)
 
 
 func _process(delta: float) -> void:
 	if cooldown_interacao > 0.0:
 		cooldown_interacao -= delta
+
+	if hud_carro and hud_carro.visible != jogador_no_carro:
+		hud_carro.visible = jogador_no_carro
 
 	if som_radio:
 		som_radio.max_distance = distancia_maxima_radio
@@ -160,6 +198,17 @@ func _input(event: InputEvent) -> void:
 			_alternar_radio()
 		elif alvo_olhado.name == "AreaBuzina":
 			_tocar_buzina()
+		return
+
+	if event.is_action_pressed("toggle_motor"):
+		get_viewport().set_input_as_handled()
+		motor_ligado = not motor_ligado
+		_tocar_ignicao()
+		return
+
+	if event.is_action_pressed("interact") and not motor_ligado and alvo_olhado and alvo_olhado.name == "AreaPorta":
+		get_viewport().set_input_as_handled()
+		sair_do_carro()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -173,14 +222,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera_motorista.rotate_object_local(Vector3.UP, rotacao_cabeca_y)
 		camera_motorista.rotate_object_local(Vector3.RIGHT, rotacao_cabeca_x)
 
-	if event.is_action_pressed("toggle_motor"):
-		motor_ligado = not motor_ligado
-		_tocar_ignicao()
-
-	if event.is_action_pressed("interact") and not motor_ligado and alvo_olhado and alvo_olhado.name == "AreaPorta":
-		get_viewport().set_input_as_handled()
-		sair_do_carro()
-
 
 func _alternar_radio() -> void:
 	if musicas_radio.is_empty():
@@ -188,6 +229,9 @@ func _alternar_radio() -> void:
 
 	radio_ligado = not radio_ligado
 	if som_radio:
+		if radio_ligado and not som_radio.playing:
+			som_radio.stream = musicas_radio[indice_musica_atual]
+			som_radio.play()
 		som_radio.volume_db = volume_base_radio_db if radio_ligado else -80.0
 
 
@@ -259,11 +303,15 @@ func _physics_process(delta: float) -> void:
 
 
 func sair_do_carro() -> void:
-	var player := get_tree().current_scene.find_child("Player", true, false)
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		player = get_tree().current_scene.find_child("Player", true, false)
 	if player:
 		jogador_no_carro = false
 		cooldown_interacao = 0.3
 		_tocar_porta()
+		if hud_carro:
+			hud_carro.visible = false
 		if prompt_label:
 			prompt_label.text = ""
 		player.global_position = ponto_saida.global_position
@@ -279,5 +327,7 @@ func entrar_no_carro() -> void:
 	rotacao_cabeca_y = 0.0
 	camera_motorista.transform = transform_inicial_camera
 	camera_motorista.current = true
+	if hud_carro:
+		hud_carro.visible = true
 	if prompt_label:
-		prompt_label.text = "[F] Ligar carro"
+		prompt_label.text = "[F] Desligar carro" if motor_ligado else "[F] Ligar carro"

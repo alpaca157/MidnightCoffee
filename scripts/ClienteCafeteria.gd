@@ -12,7 +12,10 @@ enum Estado {
 @export_group("Identidade e Pedido")
 @export var nome_npc: String = "Cliente"
 @export var nome_player: String = "Rita"
-@export var id_item_pedido: String = "cafe_expresso" ## Deve bater com o id do item no GameManager
+## IDs aceitos pelo CafeteriaManager:
+## "agua", "refri", "bolo", "salgado", "cha_maca", "cha_laranja",
+## "expresso", "expresso_alcoolico", "capuccino"
+@export var id_item_pedido: String = "expresso"
 @export var nome_item_pedido: String = "Café Expresso"
 @export var valor_pagamento: float = 12.00
 
@@ -71,6 +74,9 @@ var pitch_base_atual: float = 1.0
 
 func _ready() -> void:
 	add_to_group("caixa_loja")
+	# Normaliza o ID caso algum cliente na cena tenha sido configurado como "cafe_expresso"
+	id_item_pedido = _normalizar_id(id_item_pedido)
+
 	nav_agent = get_node_or_null("NavigationAgent3D")
 	var anims := find_children("*", "AnimationPlayer", true, false)
 	if not anims.is_empty():
@@ -93,6 +99,13 @@ func _ready() -> void:
 
 	_criar_hud_dialogo()
 	_tocar_animacao("Idle")
+
+
+func _normalizar_id(id_bruto: String) -> String:
+	var limpo := id_bruto.strip_edges().to_lower()
+	if limpo == "cafe_expresso":
+		return "expresso"
+	return limpo
 
 
 func iniciar_visita(destino_balcao: Node3D, destino_saida: Node3D) -> void:
@@ -171,7 +184,6 @@ func _tocar_animacao(nome_busca: String) -> void:
 				anim_player.play(anim)
 			return
 
-	# Evita T-pose congelando o primeiro frame da animação Walk se não existir Idle
 	if nome_busca.to_lower() == "idle":
 		for anim in anim_player.get_animation_list():
 			if "walk" in anim.to_lower() or "andar" in anim.to_lower():
@@ -185,9 +197,10 @@ func obter_prompt() -> String:
 	if em_dialogo or estado_atual != Estado.AGUARDANDO_PEDIDO:
 		return ""
 
-	var slot := _obter_item_na_mao()
-	if not slot.is_empty():
-		return "[E] Entregar %s para %s" % [slot.get("nome", "item"), nome_npc]
+	var id_mao := _obter_id_item_na_mao()
+	if id_mao != "":
+		var nome_mao: String = CafeteriaManager.NOMES_ITENS.get(id_mao, id_mao)
+		return "[E] Entregar %s para %s" % [nome_mao, nome_npc]
 	return "[E] Atender %s" % nome_npc
 
 
@@ -203,30 +216,41 @@ func interagir() -> void:
 	indice_fala = 0
 	acao_pos_dialogo = ""
 
-	var item_mao := _obter_item_na_mao()
+	var id_mao := _obter_id_item_na_mao()
+	var id_esperado := _normalizar_id(id_item_pedido)
 
-	if not item_mao.is_empty():
-		if item_mao.get("id", "") == id_item_pedido:
+	if id_mao != "":
+		if id_mao == id_esperado:
 			acao_pos_dialogo = "entregar_e_sair"
 			for linha in falas_entrega_certa:
 				falas_atuais.append(_formatar_linha(linha))
 		else:
+			# Garante que o passo a passo do pedido certo fique visível na tela caso tenha errado
+			CafeteriaManager.definir_pedido(id_esperado)
 			falas_atuais.append(_formatar_linha(fala_item_errado))
 		_abrir_dialogo()
 		return
 
+	# Ao anotar o pedido com as mãos vazias, ativa o passo a passo no topo da tela
+	acao_pos_dialogo = "anotar_pedido"
 	for linha in falas_pedido:
 		falas_atuais.append(_formatar_linha(linha))
 	_abrir_dialogo()
 
 
-func _obter_item_na_mao() -> Dictionary:
+func _obter_id_item_na_mao() -> String:
+	# Lê diretamente da mão da cafeteria (onde as máquinas e prateleiras colocam o item)
+	var mao_cafe := _normalizar_id(CafeteriaManager.item_na_mao)
+	if mao_cafe != "":
+		return mao_cafe
+
+	# Fallback caso o item tenha sido colocado apenas no inventário do GameManager
 	var idx := GameManager.slot_selecionado
 	if idx >= 0 and idx < GameManager.slots.size():
 		var item = GameManager.slots[idx]
 		if item is Dictionary:
-			return item
-	return {}
+			return _normalizar_id(str(item.get("id", "")))
+	return ""
 
 
 func _formatar_linha(texto: String) -> String:
@@ -335,9 +359,22 @@ func _finalizar_dialogo() -> void:
 	em_dialogo = false
 	caixa_dialogo.visible = false
 
-	if acao_pos_dialogo == "entregar_e_sair":
+	if acao_pos_dialogo == "anotar_pedido":
 		acao_pos_dialogo = ""
-		GameManager.remover_item_indice(GameManager.slot_selecionado)
+		# Exibe o passo a passo da receita na tela imediatamente
+		CafeteriaManager.definir_pedido(_normalizar_id(id_item_pedido))
+
+	elif acao_pos_dialogo == "entregar_e_sair":
+		acao_pos_dialogo = ""
+		# Limpa o item da mão e atualiza o progresso do turno no CafeteriaManager
+		CafeteriaManager.limpar_mao()
+		CafeteriaManager.registrar_entrega_concluida()
+
+		# Remove do slot do GameManager também, se existir lá
+		var idx := GameManager.slot_selecionado
+		if idx >= 0 and idx < GameManager.slots.size() and GameManager.slots[idx] is Dictionary:
+			GameManager.remover_item_indice(idx)
+
 		GameManager.adicionar_gorjeta(valor_pagamento)
 		if audio_moedas and audio_moedas.stream:
 			audio_moedas.play()

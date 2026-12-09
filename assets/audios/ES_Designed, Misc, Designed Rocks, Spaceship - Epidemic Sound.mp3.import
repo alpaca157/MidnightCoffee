@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://4l0ylpl21824"
+path="res://.godot/imported/ES_Designed, Misc, Designed Rocks, Spaceship - Epidemic Sound.mp3-83d13d124e378ced62d92e396d82a1e8.mp3str"
+
+[deps]
+
+source_file="res://assets/audios/ES_Designed, Misc, Designed Rocks, Spaceship - Epidemic Sound.mp3"
+dest_files=["res://.godot/imported/ES_Designed, Misc, Designed Rocks, Spaceship - Epidemic Sound.mp3-83d13d124e378ced62d92e396d82a1e8.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

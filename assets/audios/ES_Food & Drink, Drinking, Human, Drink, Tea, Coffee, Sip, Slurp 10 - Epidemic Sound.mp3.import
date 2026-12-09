@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://3xb6nnshg6y5"
+path="res://.godot/imported/ES_Food & Drink, Drinking, Human, Drink, Tea, Coffee, Sip, Slurp 10 - Epidemic Sound.mp3-a64fb39cc030690a3cc76f8eba19b479.mp3str"
+
+[deps]
+
+source_file="res://assets/audios/ES_Food & Drink, Drinking, Human, Drink, Tea, Coffee, Sip, Slurp 10 - Epidemic Sound.mp3"
+dest_files=["res://.godot/imported/ES_Food & Drink, Drinking, Human, Drink, Tea, Coffee, Sip, Slurp 10 - Epidemic Sound.mp3-a64fb39cc030690a3cc76f8eba19b479.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -34,19 +34,29 @@ var progression_flags: Dictionary = {
 	"basement_unlocked": false,
 	"puzzle_1_solved": false,
 	"puzzle_2_solved": false,
-	"puzzle_3_solved": false
+	"puzzle_3_solved": false,
+	"esta_de_noite": false
 }
 
 var is_being_chased: bool = false
 var is_hiding_in_locker: bool = false
 
+# Dados pendentes de carregamento de save (aplicados no frame 0)
+var has_pending_transform: bool = false
 var pending_player_position: Vector3 = Vector3.ZERO
 var pending_player_rotation_y: float = 0.0
-var has_pending_transform: bool = false
+var pending_in_car: bool = true
+var pending_car_position: Vector3 = Vector3.ZERO
+var pending_car_rotation_y: float = 0.0
+var pending_motor_ligado: bool = true
+var pending_radio_ligado: bool = true
+
+# Estado pendente do Submundo ao carregar save
+var has_pending_submundo: bool = false
+var pending_submundo_data: Dictionary = {}
 
 
-func start_new_game(slot: int = 1) -> void:
-	active_save_slot = clampi(slot, 1, 4)
+func resetar_estado_completo() -> void:
 	current_phase = Phase.ESTRADA
 	current_scene_path = SCENE_PHASE_0_ESTRADA
 
@@ -59,14 +69,35 @@ func start_new_game(slot: int = 1) -> void:
 
 	is_being_chased = false
 	is_hiding_in_locker = false
+
 	has_pending_transform = false
+	pending_player_position = Vector3.ZERO
+	pending_player_rotation_y = 0.0
+	pending_in_car = true
+	pending_car_position = Vector3.ZERO
+	pending_car_rotation_y = 0.0
+	pending_motor_ligado = true
+	pending_radio_ligado = true
+
+	has_pending_submundo = false
+	pending_submundo_data.clear()
+
 	progression_flags = {
 		"cafeteria_closed": false,
 		"basement_unlocked": false,
 		"puzzle_1_solved": false,
 		"puzzle_2_solved": false,
-		"puzzle_3_solved": false
+		"puzzle_3_solved": false,
+		"esta_de_noite": false
 	}
+
+	if has_node("/root/CafeteriaManager"):
+		CafeteriaManager.resetar_turno()
+
+
+func start_new_game(slot: int = 1) -> void:
+	active_save_slot = clampi(slot, 1, 4)
+	resetar_estado_completo()
 
 	dinheiro_atualizado.emit(dinheiro)
 	inventario_atualizado.emit()
@@ -91,7 +122,7 @@ func get_phase_display_name(phase_id: int) -> String:
 		Phase.CAFETERIA:
 			return "Fase 1 - Cafeteria Midnight Coffee"
 		Phase.INVESTIGACAO:
-			return "Fase 2 - Investigação Noturna"
+			return "Fase 2 - Casa e Porão"
 		Phase.SUBMUNDO:
 			return "Fase 3 - O Submundo"
 		Phase.CLIMAX:
@@ -110,8 +141,7 @@ func change_scene_to(scene_path: String) -> void:
 
 
 func return_to_main_menu() -> void:
-	is_being_chased = false
-	is_hiding_in_locker = false
+	resetar_estado_completo()
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	change_scene_to(SCENE_MAIN_MENU)
@@ -166,6 +196,7 @@ func adicionar_item(
 				"duracao_efeito": duracao_efeito
 			}
 			inventario_atualizado.emit()
+			slot_selecionado_alterado.emit(slot_selecionado)
 			return true
 	return false
 
@@ -174,29 +205,11 @@ func remover_item_indice(indice: int) -> void:
 	if indice >= 0 and indice < MAX_SLOTS:
 		slots[indice] = {}
 		inventario_atualizado.emit()
+		slot_selecionado_alterado.emit(slot_selecionado)
 
 
 func consumir_item_selecionado() -> bool:
-	if slot_selecionado < 0 or slot_selecionado >= slots.size():
-		return false
-
-	var item = slots[slot_selecionado]
-	if item == null or (item is Dictionary and item.is_empty()):
-		return false
-
-	var tipo_efeito: String = item.get("tipo_efeito", "Comida/Bebida Normal")
-	var duracao: float = float(item.get("duracao_efeito", 10.0))
-	var nome_item: String = item.get("nome", "Item")
-
-	slots[slot_selecionado] = {}
-	if has_signal("inventario_atualizado"):
-		inventario_atualizado.emit()
-
-	var efeitos := get_tree().get_nodes_in_group("efeito_consumo")
-	if not efeitos.is_empty() and efeitos[0].has_method("aplicar_efeito"):
-		efeitos[0].aplicar_efeito(tipo_efeito, duracao, nome_item)
-
-	return true
+	return consumir_item_indice(slot_selecionado)
 
 
 func consumir_item_indice(indice: int) -> bool:
@@ -204,18 +217,37 @@ func consumir_item_indice(indice: int) -> bool:
 		return false
 
 	var item: Dictionary = slots[indice]
+	var nome: String = str(item.get("nome", "Item"))
+	var id_item: String = str(item.get("id", "")).to_lower()
+	var efeito: String = str(item.get("tipo_efeito", "Comida/Bebida Normal"))
 
-	# Impede consumir um produto antes de pagar no caixa
+	if efeito == "NaoConsumivel" or bool(item.get("nao_consumivel", false)):
+		consumo_bloqueado.emit("Você não pode consumir %s!" % nome)
+		return true
+
+	for palavra_chave in ["bussola", "calice", "espelho", "voodoo", "reliquia", "chave", "submundo"]:
+		if id_item.contains(palavra_chave):
+			consumo_bloqueado.emit("Você não pode consumir %s!" % nome)
+			return true
+
 	if not item.get("pago", true):
-		consumo_bloqueado.emit("Pague %s no caixa antes de consumir!" % item.get("nome", "o item"))
-		return false
+		consumo_bloqueado.emit("Pague %s no caixa antes de consumir!" % nome)
+		return true
 
-	var efeito: String = item.get("tipo_efeito", "Comida/Bebida Normal")
+	var id_cafe: String = str(item.get("id_cafeteria", ""))
+	if id_cafe in ["prato", "caneca"]:
+		consumo_bloqueado.emit("Você não pode consumir %s!" % nome)
+		return true
+
 	var duracao: float = float(item.get("duracao_efeito", 10.0))
-	var nome: String = item.get("nome", "Item")
 
 	slots[indice] = {}
+
+	if id_cafe != "" and has_node("/root/CafeteriaManager"):
+		CafeteriaManager.limpar_mao()
+
 	inventario_atualizado.emit()
+	slot_selecionado_alterado.emit(slot_selecionado)
 	item_consumido.emit(efeito, duracao, nome)
 	return true
 
@@ -252,4 +284,5 @@ func tentar_pagar_compras() -> String:
 
 	dinheiro_atualizado.emit(dinheiro)
 	inventario_atualizado.emit()
+	slot_selecionado_alterado.emit(slot_selecionado)
 	return "ok"

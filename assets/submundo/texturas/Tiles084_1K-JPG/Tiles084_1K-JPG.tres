@@ -1,0 +1,21 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bj46l303nhdjl"]
+
+[ext_resource type="Texture2D" uid="uid://tv0pnxw5f0y" path="res://assets/submundo/texturas/Tiles084_1K-JPG/Tiles084_1K-JPG_AmbientOcclusion.jpg" id="AmbientOcclusion"]
+[ext_resource type="Texture2D" uid="uid://b0jr1x61gy6ha" path="res://assets/submundo/texturas/Tiles084_1K-JPG/Tiles084_1K-JPG_Color.jpg" id="Color"]
+[ext_resource type="Texture2D" uid="uid://c0v3oqsvdjobm" path="res://assets/submundo/texturas/Tiles084_1K-JPG/Tiles084_1K-JPG_Displacement.jpg" id="Displacement"]
+[ext_resource type="Texture2D" uid="uid://cp1j3wcaebkv" path="res://assets/submundo/texturas/Tiles084_1K-JPG/Tiles084_1K-JPG_NormalGL.jpg" id="NormalGL"]
+[ext_resource type="Texture2D" uid="uid://c51oxntrb7tms" path="res://assets/submundo/texturas/Tiles084_1K-JPG/Tiles084_1K-JPG_Roughness.jpg" id="Roughness"]
+
+[resource]
+albedo_texture = ExtResource("Color")
+roughness_texture = ExtResource("Roughness")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_texture = ExtResource("NormalGL")
+ao_enabled = true
+ao_texture = ExtResource("AmbientOcclusion")
+ao_texture_channel = 4
+heightmap_scale = 1.0
+heightmap_texture = ExtResource("Displacement")
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true

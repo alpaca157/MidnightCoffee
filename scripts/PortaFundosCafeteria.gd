@@ -7,23 +7,38 @@ extends Area3D
 @export_group("Iluminação - Anoitecer")
 @export var rotacao_sol_anoitecer: Vector3 = Vector3(-12.0, 45.0, 0.0)
 @export var cor_sol_anoitecer: Color = Color("#FF7A45")
-@export var energia_sol_anoitecer: float = 0.35
-@export var cor_ambiente_anoitecer: Color = Color("#2B3552")
-@export var energia_ambiente_anoitecer: float = 0.45
-@export var cor_ceu_topo_anoitecer: Color = Color("#131B36")
-@export var cor_ceu_horizonte_anoitecer: Color = Color("#C95B3C")
+@export var energia_sol_anoitecer: float = 0.25
+@export var cor_ambiente_anoitecer: Color = Color("#1B233A")
+@export var energia_ambiente_anoitecer: float = 0.35
+@export var cor_ceu_topo_anoitecer: Color = Color("#090D1C")
+@export var cor_ceu_horizonte_anoitecer: Color = Color("#4A2C3B")
+@export var energia_ceu_anoitecer: float = 0.35
 
 var ja_usou: bool = false
 
 
+func _ready() -> void:
+	if GameManager.progression_flags.get("esta_de_noite", false):
+		GameManager.current_phase = GameManager.Phase.INVESTIGACAO
+		call_deferred("_aplicar_iluminacao_anoitecer")
+
+
+func _esta_liberada() -> bool:
+	if GameManager.progression_flags.get("cafeteria_closed", false):
+		return true
+	if CafeteriaManager.porta_fundos_liberada:
+		return true
+	return false
+
+
 func obter_prompt() -> String:
-	if not CafeteriaManager.porta_fundos_liberada:
-		return "Trancada (termine o turno antes)"
+	if not _esta_liberada():
+		return "Trancada (termine o turno e fale com Marcos)"
 	return "[E] Sair pelos fundos (Ir para casa)"
 
 
 func interagir() -> void:
-	if ja_usou or not CafeteriaManager.porta_fundos_liberada:
+	if ja_usou or not _esta_liberada():
 		return
 
 	var cena := get_tree().current_scene
@@ -57,12 +72,11 @@ func _transicao_e_teleporte(player: CharacterBody3D, destino_fundos: Node3D) -> 
 	tween_in.tween_property(fade, "color:a", 1.0, 0.35)
 	await tween_in.finished
 
-	# Teleporta o player para o Marker3D dos fundos
 	player.velocity = Vector3.ZERO
 	player.global_position = destino_fundos.global_position
 	player.global_rotation = Vector3(0.0, destino_fundos.global_rotation.y, 0.0)
 
-	# Muda a luz e o céu para anoitecer
+	GameManager.progression_flags["esta_de_noite"] = true
 	_aplicar_iluminacao_anoitecer()
 
 	await get_tree().create_timer(0.15).timeout
@@ -79,23 +93,26 @@ func _aplicar_iluminacao_anoitecer() -> void:
 	if cena == null:
 		return
 
-	var sol := cena.find_child("DirectionalLight3D", true, false) as DirectionalLight3D
-	var world_environment := cena.find_child("WorldEnvironment", true, false) as WorldEnvironment
-
-	if sol:
+	var luzes := cena.find_children("*", "DirectionalLight3D", true, false)
+	for l in luzes:
+		var sol := l as DirectionalLight3D
 		sol.rotation_degrees = rotacao_sol_anoitecer
 		sol.light_color = cor_sol_anoitecer
 		sol.light_energy = energia_sol_anoitecer
 
-	if world_environment and world_environment.environment:
-		var env := world_environment.environment
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = cor_ambiente_anoitecer
-		env.ambient_light_energy = energia_ambiente_anoitecer
+	var envs := cena.find_children("*", "WorldEnvironment", true, false)
+	for w in envs:
+		var world_environment := w as WorldEnvironment
+		if world_environment and world_environment.environment:
+			var env := world_environment.environment
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			env.ambient_light_color = cor_ambiente_anoitecer
+			env.ambient_light_energy = energia_ambiente_anoitecer
 
-		if env.sky and env.sky.sky_material is ProceduralSkyMaterial:
-			var sky_mat := env.sky.sky_material as ProceduralSkyMaterial
-			sky_mat.sky_top_color = cor_ceu_topo_anoitecer
-			sky_mat.sky_horizon_color = cor_ceu_horizonte_anoitecer
-			sky_mat.ground_horizon_color = cor_ceu_horizonte_anoitecer
-			sky_mat.ground_bottom_color = Color("#0D101C")
+			if env.sky and env.sky.sky_material is ProceduralSkyMaterial:
+				var sky_mat := env.sky.sky_material as ProceduralSkyMaterial
+				sky_mat.sky_top_color = cor_ceu_topo_anoitecer
+				sky_mat.sky_horizon_color = cor_ceu_horizonte_anoitecer
+				sky_mat.ground_horizon_color = cor_ceu_horizonte_anoitecer
+				sky_mat.ground_bottom_color = Color("#070A14")
+				sky_mat.sky_energy_multiplier = energia_ceu_anoitecer

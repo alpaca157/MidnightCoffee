@@ -6,6 +6,13 @@ enum ModoMarcos {
 	CASA_PORAO
 }
 
+enum EstadoMarcos {
+	INICIO_TURNO,
+	FORA_DA_LOJA,
+	VOLTOU_FIM_TURNO,
+	ENCERRADO
+}
+
 @export_group("Configuração Geral")
 @export var modo_marcos: ModoMarcos = ModoMarcos.CAFETERIA
 @export var nome_npc: String = "Marcos"
@@ -16,7 +23,7 @@ enum ModoMarcos {
 @export var ponto_balcao: Marker3D
 @export var ponto_porta_frente: Marker3D
 @export var spawner_clientes: SpawnerClientesCafeteria
-@export var luz_sol_ambiente: DirectionalLight3D ## Opcional: escurece ao anoitecer
+@export var luz_sol_ambiente: DirectionalLight3D
 
 @export_group("Áudio e Bleeps")
 @export var som_bleep_marcos: AudioStream
@@ -34,10 +41,10 @@ enum ModoMarcos {
 	"NPC: Valeu mesmo. Não demoro."
 ]
 
-@export_group("Falas - Volta na Cafeteria (Após 3 clientes)")
+@export_group("Falas - Volta na Cafeteria (Após 6 clientes)")
 @export var falas_volta_cafeteria: PackedStringArray = [
 	"NPC: Voltei! Pelo visto você deu conta do recado direitinho.",
-	"Player: Foi tranquilo até! Já atendi o pessoal que entrou.",
+	"Player: Foi tranquilo até! Já atendi todo o pessoal que entrou.",
 	"NPC: Ótimo. Já está ficando tarde, vou fechar a cafeteria e conferir o caixa.",
 	"NPC: Pode ir entrando para a casa dos fundos para descansar, eu já chego lá."
 ]
@@ -50,6 +57,7 @@ enum ModoMarcos {
 	"Player: Tá bom, tá bom... eu já vou subir."
 ]
 
+var estado_marcos: EstadoMarcos = EstadoMarcos.INICIO_TURNO
 var nav_agent: NavigationAgent3D
 var anim_player: AnimationPlayer
 var destino_atual: Node3D = null
@@ -74,6 +82,7 @@ var pitch_base_atual: float = 1.0
 
 func _ready() -> void:
 	add_to_group("caixa_loja")
+	add_to_group("npc_marcos")
 	nav_agent = get_node_or_null("NavigationAgent3D")
 	var anims := find_children("*", "AnimationPlayer", true, false)
 	if not anims.is_empty():
@@ -92,23 +101,27 @@ func _ready() -> void:
 	_criar_hud_dialogo()
 	_tocar_animacao("Idle")
 
-	ControladorDemo.etapa_alterada.connect(_on_etapa_alterada)
-
-	if modo_marcos == ModoMarcos.CASA_PORAO:
+	if modo_marcos == ModoMarcos.CAFETERIA:
+		CafeteriaManager.turno_concluido.connect(_on_turno_concluido)
+	elif modo_marcos == ModoMarcos.CASA_PORAO:
 		visible = false
 		process_mode = Node.PROCESS_MODE_DISABLED
 
 
-func _on_etapa_alterada(nova_etapa: int) -> void:
-	if modo_marcos == ModoMarcos.CAFETERIA:
-		if nova_etapa == ControladorDemo.Etapa.MARCOS_VOLTOU:
-			# Marcos reaparece na porta da frente e caminha de volta até o balcão
-			visible = true
-			process_mode = Node.PROCESS_MODE_INHERIT
-			if ponto_porta_frente:
-				global_position = ponto_porta_frente.global_position
-			sumir_ao_chegar = false
-			destino_atual = ponto_balcao
+func _on_turno_concluido() -> void:
+	if modo_marcos != ModoMarcos.CAFETERIA:
+		return
+
+	# Aguarda o 6º cliente sair pela porta antes de o Marcos entrar
+	await get_tree().create_timer(4.5).timeout
+
+	estado_marcos = EstadoMarcos.VOLTOU_FIM_TURNO
+	visible = true
+	process_mode = Node.PROCESS_MODE_INHERIT
+	if ponto_porta_frente:
+		global_position = ponto_porta_frente.global_position
+	sumir_ao_chegar = false
+	destino_atual = ponto_balcao
 
 
 func _physics_process(delta: float) -> void:
@@ -174,7 +187,7 @@ func obter_prompt() -> String:
 	if em_dialogo or destino_atual != null or not visible:
 		return ""
 	if modo_marcos == ModoMarcos.CAFETERIA:
-		if ControladorDemo.etapa_atual in [ControladorDemo.Etapa.FALAR_MARCOS_INICIO, ControladorDemo.Etapa.MARCOS_VOLTOU]:
+		if estado_marcos in [EstadoMarcos.INICIO_TURNO, EstadoMarcos.VOLTOU_FIM_TURNO]:
 			return "[E] Falar com Marcos"
 	return ""
 
@@ -184,17 +197,20 @@ func interagir() -> void:
 		return
 
 	if modo_marcos == ModoMarcos.CAFETERIA:
-		if ControladorDemo.etapa_atual == ControladorDemo.Etapa.FALAR_MARCOS_INICIO:
+		if estado_marcos == EstadoMarcos.INICIO_TURNO:
 			_iniciar_dialogo(falas_inicio_cafeteria, func():
-				ControladorDemo.avancar_para(ControladorDemo.Etapa.ATENDER_CLIENTES)
+				estado_marcos = EstadoMarcos.FORA_DA_LOJA
 				sumir_ao_chegar = true
 				destino_atual = ponto_porta_frente
+				CafeteriaManager.iniciar_turno()
 				if spawner_clientes:
 					spawner_clientes.iniciar_atendimento()
 			)
-		elif ControladorDemo.etapa_atual == ControladorDemo.Etapa.MARCOS_VOLTOU:
+		elif estado_marcos == EstadoMarcos.VOLTOU_FIM_TURNO:
 			_iniciar_dialogo(falas_volta_cafeteria, func():
-				ControladorDemo.avancar_para(ControladorDemo.Etapa.IR_CASA_FUNDOS)
+				estado_marcos = EstadoMarcos.ENCERRADO
+				GameManager.progression_flags["cafeteria_closed"] = true
+				CafeteriaManager.liberar_porta_fundos()
 			)
 
 
@@ -203,7 +219,7 @@ func ativar_bloqueio_porao() -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT
 	_tocar_animacao("Idle")
 	_iniciar_dialogo(falas_bloqueio_porao, func():
-		ControladorDemo.avancar_para(ControladorDemo.Etapa.BARRADO_PORAO_BANHO)
+		GameManager.progression_flags["barrado_porao"] = true
 		visible = false
 		process_mode = Node.PROCESS_MODE_DISABLED
 	)

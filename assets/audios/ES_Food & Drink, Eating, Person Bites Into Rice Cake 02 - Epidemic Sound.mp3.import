@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bklns7hx521ns"
+path="res://.godot/imported/ES_Food & Drink, Eating, Person Bites Into Rice Cake 02 - Epidemic Sound.mp3-2870855a0ccee95127103fc963e0a5c6.mp3str"
+
+[deps]
+
+source_file="res://assets/audios/ES_Food & Drink, Eating, Person Bites Into Rice Cake 02 - Epidemic Sound.mp3"
+dest_files=["res://.godot/imported/ES_Food & Drink, Eating, Person Bites Into Rice Cake 02 - Epidemic Sound.mp3-2870855a0ccee95127103fc963e0a5c6.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -1,0 +1,22 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dsphhar54umau"]
+
+[ext_resource type="Texture2D" uid="uid://d11k623bc35sd" path="res://assets/submundo/texturas/LeafSet026_1K-JPG/LeafSet026_1K-JPG_Color.jpg" id="Color"]
+[ext_resource type="Texture2D" uid="uid://cn7tudt5c1uai" path="res://assets/submundo/texturas/LeafSet026_1K-JPG/LeafSet026_1K-JPG_Displacement.jpg" id="Displacement"]
+[ext_resource type="Texture2D" uid="uid://bwx50674p5emr" path="res://assets/submundo/texturas/LeafSet026_1K-JPG/LeafSet026_1K-JPG_NormalGL.jpg" id="NormalGL"]
+[ext_resource type="Texture2D" uid="uid://xytch2myh6f3" path="res://assets/submundo/texturas/LeafSet026_1K-JPG/LeafSet026_1K-JPG_Roughness.jpg" id="Roughness"]
+[ext_resource type="Texture2D" uid="uid://ddfical8yr8ub" path="res://assets/submundo/texturas/LeafSet026_1K-JPG/LeafSet026_1K-JPG_Scattering.jpg" id="Scattering"]
+
+[resource]
+albedo_texture = ExtResource("Color")
+roughness_texture = ExtResource("Roughness")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_texture = ExtResource("NormalGL")
+heightmap_enabled = true
+heightmap_scale = 1.0
+heightmap_texture = ExtResource("Displacement")
+subsurf_scatter_enabled = true
+subsurf_scatter_strength = 0.25
+subsurf_scatter_texture = ExtResource("Scattering")
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true
